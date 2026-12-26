@@ -1,3 +1,15 @@
+window.addEventListener("error", (e) => showErr("خطأ: " + e.message));
+window.addEventListener("unhandledrejection", (e) => showErr("وعد: " + e.reason));
+function showErr(msg) {
+  let b = document.getElementById("dbg");
+  if (!b) {
+    b = document.createElement("pre");
+    b.id = "dbg";
+    b.style.cssText = "position:fixed;left:8px;bottom:8px;z-index:99999;max-width:92vw;max-height:35vh;overflow:auto;background:#000;color:#ff6b6b;font-size:11px;padding:8px;border-radius:6px;pointer-events:none;";
+    document.body.appendChild(b);
+  }
+  b.textContent += msg + "\n";
+}
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
