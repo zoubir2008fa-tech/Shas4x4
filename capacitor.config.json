@@ -1,0 +1,10 @@
+{
+  "appId": "com.desert.toyotalc70",
+  "appName": "الشاص 4x4",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#c8a26a"
+  }
+}
