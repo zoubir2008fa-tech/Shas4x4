@@ -1,3 +1,13 @@
+if (typeof AudioParam !== "undefined" && AudioParam.prototype.setTargetAtTime) {
+  const origSetTargetAtTime = AudioParam.prototype.setTargetAtTime;
+  AudioParam.prototype.setTargetAtTime = function (target, startTime, timeConstant) {
+    const safeTarget = Number.isFinite(target) ? target : 0;
+    const safeStart = Number.isFinite(startTime) && startTime >= 0 ? startTime : 0;
+    const safeTc = Number.isFinite(timeConstant) && timeConstant > 0 ? timeConstant : 0.01;
+    return origSetTargetAtTime.call(this, safeTarget, safeStart, safeTc);
+  };
+}
+
 window.addEventListener("error", (e) => showErr("خطأ: " + e.message));
 window.addEventListener("unhandledrejection", (e) => showErr("وعد: " + e.reason));
 function showErr(msg) {
