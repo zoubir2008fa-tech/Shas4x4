@@ -284,3 +284,38 @@
   <script type="module" src="./main.js"></script>
 </body>
 </html>
+html, body, #app, #root {
+  background: transparent !important;
+  overflow: hidden;
+}
+
+canvas {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+}
+
+.top-bar, .hud, header {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.top-bar button, .hud button, .settings-panel {
+  pointer-events: auto;
+}
+
+.settings-menu, .truck-menu {
+  position: fixed;
+  top: 64px;
+  right: 12px;
+  z-index: 30;
+  max-width: 42vw;
+}
