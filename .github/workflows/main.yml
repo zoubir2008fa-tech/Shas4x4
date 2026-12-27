@@ -1,356 +1,51 @@
-import * as THREE from "three";
+name: Build Android APK
 
-// حماية شاملة من الأخطاء غير المتوقعة في WebView
-window.addEventListener("error", (e) => {
-  showDebugBox("خطأ: " + (e.message || "غير معروف"));
-});
-window.addEventListener("unhandledrejection", (e) => {
-  showDebugBox("وعد: " + String(e.reason || "خطأ غير متوقع"));
-});
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
-function showDebugBox(msg) {
-  let box = document.getElementById("dbg-box");
-  if (!box) {
-    box = document.createElement("pre");
-    box.id = "dbg-box";
-    box.style.cssText =
-      "position:fixed;left:8px;bottom:8px;z-index:99999;max-width:92vw;max-height:28vh;overflow:auto;background:rgba(0,0,0,.85);color:#ff7b7b;font-size:11px;padding:8px;border-radius:8px;pointer-events:none;";
-    document.body.appendChild(box);
-  }
-  box.textContent = msg;
-}
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-function safeNum(val, fallback = 0) {
-  return typeof val === "number" && Number.isFinite(val) ? val : fallback;
-}
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
 
-// إعداد المشهد والكاميرا والريندرر
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xd8c3a5);
-scene.fog = new THREE.FogExp2(0xd8c3a5, 0.0045);
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
 
-const width = Math.max(1, window.innerWidth || 1);
-const height = Math.max(1, window.innerHeight || 1);
+      - name: Install dependencies
+        run: npm install
 
-const camera = new THREE.PerspectiveCamera(60, width / height, 0.5, 900);
-camera.position.set(0, 12, -24);
+      - name: Build web app
+        run: npm run build
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
-renderer.setSize(width, height);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      - name: Init and sync Capacitor Android
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap init Shas4x4 com.shas4x4.game --web-dir=dist
+            npx cap add android
+          fi
+          npx cap sync android
 
-renderer.domElement.style.cssText =
-  "position:fixed;inset:0;width:100vw;height:100vh;display:block;z-index:0;";
-document.body.prepend(renderer.domElement);
+      - name: Build debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-renderer.domElement.addEventListener("webglcontextlost", (e) => {
-  e.preventDefault();
-  showDebugBox("فُقد سياق WebGL (webglcontextlost)");
-});
-
-// الإضاءة
-const hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x8c6d46, 1.05);
-scene.add(hemiLight);
-
-const dirLight = new THREE.DirectionalLight(0xfff0d4, 1.4);
-dirLight.position.set(60, 95, 45);
-dirLight.castShadow = true;
-dirLight.shadow.mapSize.set(1024, 1024);
-scene.add(dirLight);
-
-// دالة ارتفاع الكثبان (مضمونة بدون NaN)
-function getTerrainHeight(x, z) {
-  const sx = safeNum(x, 0);
-  const sz = safeNum(z, 0);
-  const dune1 = Math.sin(sx * 0.025) * Math.cos(sz * 0.02) * 7.5;
-  const dune2 = Math.sin((sx + sz) * 0.012) * 11;
-  const ridge = Math.exp(-Math.pow((sx - 18) * 0.03, 2)) * 12;
-  return safeNum(dune1 + dune2 + ridge, 0);
-}
-
-// إنشاء أرضية الكثبان
-const terrainGeo = new THREE.PlaneGeometry(700, 700, 120, 120);
-terrainGeo.rotateX(-Math.PI / 2);
-const posAttr = terrainGeo.attributes.position;
-for (let i = 0; i < posAttr.count; i++) {
-  const x = posAttr.getX(i);
-  const z = posAttr.getZ(i);
-  posAttr.setY(i, getTerrainHeight(x, z));
-}
-terrainGeo.computeVertexNormals();
-
-const terrainMat = new THREE.MeshStandardMaterial({
-  color: 0xcfa46b,
-  roughness: 0.92,
-  metalness: 0.04,
-  flatShading: false
-});
-const terrain = new THREE.Mesh(terrainGeo, terrainMat);
-terrain.receiveShadow = true;
-scene.add(terrain);
-
-// نقاط تحدي (كثبان المدخل 1/5)
-const checkpoints = [
-  new THREE.Vector3(0, 0, 55),
-  new THREE.Vector3(28, 0, 125),
-  new THREE.Vector3(-20, 0, 200),
-  new THREE.Vector3(45, 0, 265),
-  new THREE.Vector3(0, 0, 330)
-];
-
-const checkpointMeshes = checkpoints.map((pt, idx) => {
-  const y = getTerrainHeight(pt.x, pt.z);
-  const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(6, 0.45, 10, 28),
-    new THREE.MeshStandardMaterial({
-      color: idx === 0 ? 0x22c55e : 0xf59e0b,
-      emissive: idx === 0 ? 0x14532d : 0x78350f
-    })
-  );
-  ring.rotation.x = Math.PI / 2;
-  ring.position.set(pt.x, y + 2.5, pt.z);
-  scene.add(ring);
-  return ring;
-});
-
-// بناء سيارة LC70 الشاص
-const car = new THREE.Group();
-
-const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, roughness: 0.35, metalness: 0.25 });
-const bedMat = new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.5, metalness: 0.2 });
-const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
-
-const cabin = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.45, 2.4), bodyMat);
-cabin.position.set(0, 1.75, 0.8);
-cabin.castShadow = true;
-car.add(cabin);
-
-const hood = new THREE.Mesh(new THREE.BoxGeometry(2.25, 1.05, 1.6), bodyMat);
-hood.position.set(0, 1.45, 2.75);
-hood.castShadow = true;
-car.add(hood);
-
-const bed = new THREE.Mesh(new THREE.BoxGeometry(2.32, 0.95, 2.7), bedMat);
-bed.position.set(0, 1.45, -1.75);
-bed.castShadow = true;
-car.add(bed);
-
-const wheelGeo = new THREE.CylinderGeometry(0.72, 0.72, 0.55, 18);
-wheelGeo.rotateZ(Math.PI / 2);
-const wheelOffsets = [
-  [-1.3, 0.72, 2.25],
-  [1.3, 0.72, 2.25],
-  [-1.3, 0.72, -1.95],
-  [1.3, 0.72, -1.95]
-];
-const wheels = wheelOffsets.map(([wx, wy, wz]) => {
-  const w = new THREE.Mesh(wheelGeo, darkMat);
-  w.position.set(wx, wy, wz);
-  w.castShadow = true;
-  car.add(w);
-  return w;
-});
-
-const startY = getTerrainHeight(0, 0);
-car.position.set(0, startY + 0.5, 0);
-scene.add(car);
-
-// حالة القيادة والتحكم
-const state = {
-  speed: 0,
-  heading: 0,
-  steer: 0,
-  throttle: false,
-  brake: false,
-  handbrake: false,
-  left: false,
-  right: false,
-  gear: 1,
-  fourH: true,
-  diffLock: false,
-  winch: false,
-  muted: true,
-  cameraMode: 0, // 0: مطاردة ديناميكية، 1: قريبة، 2: علوية
-  checkpointIndex: 0,
-  elapsed: 8
-};
-
-const keys = new Set();
-window.addEventListener("keydown", (e) => keys.add(e.key.toLowerCase()));
-window.addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase()));
-
-// ربط أزرار الواجهة العربية تلقائياً إن وُجدت
-function bindControlsByText() {
-  const buttons = Array.from(document.querySelectorAll("button, [role='button']"));
-  for (const el of buttons) {
-    const txt = (el.textContent || "").trim();
-    const bindHold = (prop) => {
-      const on = (ev) => { ev.preventDefault(); state[prop] = true; };
-      const off = () => { state[prop] = false; };
-      el.addEventListener("pointerdown", on, { passive: false });
-      el.addEventListener("pointerup", off);
-      el.addEventListener("pointerleave", off);
-      el.addEventListener("pointercancel", off);
-    };
-
-    if (txt.includes("بنزين")) bindHold("throttle");
-    else if (txt.includes("فرامل")) bindHold("brake");
-    else if (txt.includes("جلنط")) bindHold("handbrake");
-    else if (txt.includes("يسار")) bindHold("left");
-    else if (txt.includes("يمين")) bindHold("right");
-    else if (txt.includes("4H")) {
-      el.addEventListener("click", () => {
-        state.fourH = !state.fourH;
-        updateHud();
-      });
-    } else if (txt.includes("دفرنس")) {
-      el.addEventListener("click", () => {
-        state.diffLock = !state.diffLock;
-        updateHud();
-      });
-    } else if (txt.includes("ونش")) {
-      el.addEventListener("click", () => {
-        state.winch = !state.winch;
-        updateHud();
-      });
-    } else if (txt.includes("صوت")) {
-      el.addEventListener("click", () => {
-        state.muted = !state.muted;
-        updateHud();
-      });
-    } else if (txt.includes("الكاميرا")) {
-      el.addEventListener("click", () => {
-        state.cameraMode = (state.cameraMode + 1) % 3;
-        updateHud();
-      });
-    }
-  }
-}
-bindControlsByText();
-
-// تحديث نصوص الواجهة والرادار بأمان
-const camModes = ["مطاردة ديناميكية", "قريبة", "علوية"];
-function updateHud(pitchDeg = 0, rollDeg = 0) {
-  const speedKmh = Math.max(0, Math.round(Math.abs(safeNum(state.speed, 0)) * 3.6));
-  const gearLabel = state.speed < -0.5 ? "R" : `G${state.gear}`;
-  const modeLabel = state.fourH ? "4H" : "2H";
-
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-  let node;
-  while ((node = walker.nextNode())) {
-    const t = node.nodeValue || "";
-    if (t.includes("km/h")) {
-      node.nodeValue = t.replace(/.*?km\/h/, `${modeLabel} · ${gearLabel} · ${speedKmh} km/h`);
-    } else if (t.includes("الكاميرا:")) {
-      node.nodeValue = `الكاميرا: ${camModes[state.cameraMode]}`;
-    } else if (t.includes("الصوت:")) {
-      node.nodeValue = `الصوت: ${state.muted ? "صامت" : "مفعّل"}`;
-    } else if (t.includes("°") && t.includes("|")) {
-      node.nodeValue = `${safeNum(pitchDeg).toFixed(0)}° | ${safeNum(rollDeg).toFixed(0)}°`;
-    } else if (t.includes("التحدي:")) {
-      const sec = Math.floor(safeNum(state.elapsed));
-      const mm = String(Math.floor(sec / 60)).padStart(2, "0");
-      const ss = String(sec % 60).padStart(2, "0");
-      node.nodeValue = `التحدي: كثبان المدخل (${Math.min(state.checkpointIndex + 1, 5)}/5) · ${mm}:${ss}`;
-    }
-  }
-}
-
-// حلقة الرسم الرئيسية
-let lastTime = performance.now();
-const tempCamPos = new THREE.Vector3();
-const tempLook = new THREE.Vector3();
-
-function animate(now) {
-  requestAnimationFrame(animate);
-
-  const rawDt = (now - lastTime) / 1000;
-  lastTime = now;
-  const dt = Math.min(Math.max(safeNum(rawDt, 0.016), 0.001), 0.05);
-  state.elapsed += dt;
-
-  const throttle = state.throttle || keys.has("w") || keys.has("arrowup");
-  const brake = state.brake || keys.has("s") || keys.has("arrowdown");
-  const left = state.left || keys.has("a") || keys.has("arrowleft");
-  const right = state.right || keys.has("d") || keys.has("arrowright");
-
-  const accelRate = state.fourH ? 24 : 20;
-  if (throttle) state.speed += accelRate * dt;
-  if (brake) state.speed -= 28 * dt;
-  if (state.handbrake) state.speed *= Math.pow(0.08, dt);
-  if (!throttle && !brake && !state.handbrake) {
-    state.speed *= Math.pow(0.45, dt);
-  }
-
-  state.speed = THREE.MathUtils.clamp(safeNum(state.speed), -12, 34);
-  state.gear = Math.min(5, Math.max(1, Math.floor(Math.abs(state.speed) / 7) + 1));
-
-  const targetSteer = (left ? 1 : 0) - (right ? 1 : 0);
-  state.steer = THREE.MathUtils.lerp(state.steer, targetSteer, dt * 8);
-
-  const turnFactor = state.speed >= -0.2 ? 1 : -1;
-  const speedTurnScale = THREE.MathUtils.clamp(Math.abs(state.speed) / 8, 0.25, 1.15);
-  state.heading += state.steer * 1.45 * speedTurnScale * turnFactor * dt;
-
-  const nextX = safeNum(car.position.x + Math.sin(state.heading) * state.speed * dt);
-  const nextZ = safeNum(car.position.z + Math.cos(state.heading) * state.speed * dt);
-
-  const yCenter = getTerrainHeight(nextX, nextZ);
-  const yFront = getTerrainHeight(nextX + Math.sin(state.heading) * 2.5, nextZ + Math.cos(state.heading) * 2.5);
-  const yLeft = getTerrainHeight(nextX - Math.cos(state.heading) * 1.4, nextZ + Math.sin(state.heading) * 1.4);
-  const yRight = getTerrainHeight(nextX + Math.cos(state.heading) * 1.4, nextZ - Math.sin(state.heading) * 1.4);
-
-  const pitch = Math.atan2(yFront - yCenter, 2.5);
-  const roll = Math.atan2(yRight - yLeft, 2.8);
-
-  car.position.set(nextX, yCenter + 0.15, nextZ);
-  car.rotation.order = "YXZ";
-  car.rotation.y = state.heading;
-  car.rotation.x = -pitch * 0.65;
-  car.rotation.z = roll * 0.65;
-
-  for (const w of wheels) {
-    w.rotation.x += state.speed * dt * 1.3;
-  }
-
-  // التحقق من نقاط التحدي
-  const activePt = checkpoints[state.checkpointIndex];
-  if (activePt && car.position.distanceTo(new THREE.Vector3(activePt.x, yCenter, activePt.z)) < 11) {
-    checkpointMeshes[state.checkpointIndex].material.color.setHex(0x38bdf8);
-    state.checkpointIndex = (state.checkpointIndex + 1) % checkpoints.length;
-    checkpointMeshes[state.checkpointIndex].material.color.setHex(0x22c55e);
-  }
-
-  // تحديث الكاميرا بأمان
-  const dist = state.cameraMode === 1 ? 8.5 : state.cameraMode === 2 ? 28 : 14.5;
-  const heightOffset = state.cameraMode === 1 ? 4.2 : state.cameraMode === 2 ? 32 : 6.8;
-
-  tempCamPos.set(
-    car.position.x - Math.sin(state.heading) * dist,
-    car.position.y + heightOffset,
-    car.position.z - Math.cos(state.heading) * dist
-  );
-  camera.position.lerp(tempCamPos, dt * 6);
-
-  tempLook.set(
-    car.position.x + Math.sin(state.heading) * 7,
-    car.position.y + 1.8,
-    car.position.z + Math.cos(state.heading) * 7
-  );
-  camera.lookAt(tempLook);
-
-  updateHud(THREE.MathUtils.radToDeg(pitch), THREE.MathUtils.radToDeg(roll));
-  renderer.render(scene, camera);
-}
-
-requestAnimationFrame(animate);
-
-window.addEventListener("resize", () => {
-  const w = Math.max(1, window.innerWidth || 1);
-  const h = Math.max(1, window.innerHeight || 1);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-  renderer.setSize(w, h);
-});
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Toyota-LC70-Shas-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
