@@ -1,321 +1,328 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>الشاص 4x4 — Toyota Land Cruiser 70 Off-Road</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    html, body {
-      width: 100%; height: 100%; overflow: hidden;
-      background: #c8a26a; font-family: system-ui, -apple-system, sans-serif;
-      user-select: none; -webkit-user-select: none; touch-action: none;
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <title>Shas4x4</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
 
-    /* Splash Loader */
-    #loader {
-      position: fixed; inset: 0; z-index: 99;
-      background: radial-gradient(circle at center, #2c241b 0%, #12151c 100%);
-      color: #f5b942; display: flex; flex-direction: column;
-      align-items: center; justify-content: center; gap: 12px;
-      transition: opacity 0.45s ease;
-    }
-    #loader.hidden { opacity: 0; pointer-events: none; }
-    .loader-title { font-size: 22px; font-weight: 900; letter-spacing: 0.5px; }
-    .loader-sub { font-size: 13px; color: #cbd5e1; }
-    .spinner {
-      width: 42px; height: 42px; border-radius: 50%;
-      border: 4px solid rgba(245, 185, 66, 0.22);
-      border-top-color: #f5b942; animation: spin 0.85s linear infinite;
-    }
-    @keyframes spin { to { transform: rotate(360deg); } }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: #d8c3a5;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+      }
 
-    /* Main Right Control Panel */
-    #hud {
-      position: fixed; top: 8px; right: 8px; z-index: 30; width: 310px;
-      background: rgba(13, 16, 22, 0.86); color: #f3efe6;
-      padding: 10px 11px; border-radius: 11px; font-size: 11.5px; line-height: 1.4;
-      backdrop-filter: blur(9px); border: 1px solid rgba(255, 214, 145, 0.24);
-      max-height: calc(100vh - 16px); overflow-y: auto;
-    }
-    #hud.collapsed { max-height: 42px; overflow: hidden; width: auto; min-width: 220px; }
-    .hud-head {
-      display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px;
-      gap: 6px;
-    }
-    .hud-title { font-size: 13px; font-weight: 800; color: #f5b942; }
-    .badge {
-      background: rgba(255,255,255,0.12); padding: 2px 7px; border-radius: 99px;
-      font-size: 10.5px; color: #fff; font-weight: 700; white-space: nowrap;
-    }
-    .mini-toggle {
-      padding: 3px 8px; font-size: 11px; background: #2c3e50; border-radius: 6px;
-    }
+      #game-root {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        overflow: hidden;
+      }
 
-    /* RPM & Temp Strip */
-    .gauges { display: grid; grid-template-columns: 1.3fr 1fr; gap: 6px; margin-bottom: 7px; }
-    .g-card { background: rgba(255,255,255,0.06); border-radius: 6px; padding: 4px 6px; }
-    .g-top { display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1; margin-bottom: 3px; }
-    .g-bar { height: 6px; background: rgba(0,0,0,0.5); border-radius: 4px; overflow: hidden; }
-    .g-fill { height: 100%; width: 20%; background: linear-gradient(90deg, #2ecc71, #f1c40f, #e74c3c); transition: width 0.05s linear; }
+      #game-root canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
 
-    /* 4-Wheel Suspension + Slip Bars */
-    .bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 7px; direction: ltr; }
-    .bar-box { background: rgba(255,255,255,0.06); border-radius: 6px; padding: 4px; text-align: center; font-size: 10px; }
-    .bar-track { height: 34px; width: 12px; margin: 2px auto 3px; background: rgba(0,0,0,0.52); border-radius: 3px; position: relative; overflow: hidden; }
-    .bar-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 40%; background: linear-gradient(to top, #2ecc71, #f1c40f, #e74c3c); }
-    .slip-row { display: flex; align-items: center; justify-content: center; gap: 3px; font-size: 9.5px; color: #cbd5e1; }
-    .slip-dot { width: 6px; height: 6px; border-radius: 50%; background: #2ecc71; }
+      /* طبقة الواجهة العلوية */
+      #hud {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        padding: max(8px, env(safe-area-inset-top))
+          max(10px, env(safe-area-inset-right))
+          max(10px, env(safe-area-inset-bottom))
+          max(10px, env(safe-area-inset-left));
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
 
-    /* Buttons & Sliders */
-    .presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-bottom: 6px; }
-    .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-bottom: 6px; }
-    button {
-      border: 0; border-radius: 7px; padding: 6px 6px; font-size: 11px; font-weight: 700;
-      background: #273444; color: #eef2f7; cursor: pointer; transition: filter 0.14s, background 0.14s;
-    }
-    button:active { filter: brightness(1.2); }
-    button.on { background: #249c56; color: #fff; }
-    button.warn { background: #d68910; color: #fff; }
-    button.danger { background: #c0392b; color: #fff; }
-    button.accent { background: #7f4f24; color: #fff; }
+      .top-bar {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
 
-    .row { display: flex; justify-content: space-between; align-items: center; margin: 3px 0; gap: 6px; font-size: 11px; }
-    .row input[type="range"] { width: 122px; accent-color: #e67e22; cursor: pointer; }
-    .val { width: 42px; text-align: left; color: #f5b942; font-variant-numeric: tabular-nums; font-size: 10.5px; }
+      .info-stack {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        max-width: 46vw;
+      }
 
-    #telemetry { font-size: 10.8px; color: #dbe5f0; margin-top: 6px; border-top: 1px solid rgba(255,255,255,0.12); padding-top: 5px; }
+      .pill {
+        background: rgba(20, 22, 26, 0.78);
+        color: #f8fafc;
+        border: 1px solid rgba(212, 175, 106, 0.45);
+        border-radius: 10px;
+        padding: 6px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
 
-    /* Top-Left Status & Checkpoints */
-    #topLeft {
-      position: fixed; top: 8px; left: 8px; z-index: 20;
-      display: flex; flex-direction: column; gap: 5px; max-width: 260px;
-    }
-    .pill {
-      background: rgba(13, 16, 22, 0.78); color: #f3efe6;
-      padding: 6px 10px; border-radius: 9px; font-size: 11px;
-      backdrop-filter: blur(8px); border: 1px solid rgba(255, 214, 145, 0.2);
-    }
-    .pill strong { color: #f5b942; }
+      .pill.accent {
+        color: #fcd34d;
+      }
 
-    /* Quick Action Bar for Mobile Driving */
-    #quickBar {
-      position: fixed; top: 8px; left: 50%; transform: translateX(-50%); z-index: 22;
-      display: flex; gap: 5px; background: rgba(13, 16, 22, 0.72);
-      padding: 4px 6px; border-radius: 10px; border: 1px solid rgba(255, 214, 145, 0.22);
-    }
-    .q-btn {
-      padding: 5px 8px; font-size: 10.5px; border-radius: 6px; background: #243040;
-    }
+      .quick-actions {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        gap: 6px;
+        pointer-events: auto;
+      }
 
-    /* Bottom-Center/Left Instruments */
-    #instruments {
-      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 18;
-      display: flex; gap: 8px; align-items: flex-end; pointer-events: none;
-    }
-    .inst-box {
-      background: rgba(13, 16, 22, 0.78); border-radius: 9px; padding: 4px;
-      border: 1px solid rgba(255, 214, 145, 0.22);
-      text-align: center; color: #e2e8f0; font-size: 9.5px;
-    }
-    .inst-box canvas { display: block; border-radius: 5px; }
+      .chip-btn {
+        appearance: none;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        background: rgba(24, 28, 34, 0.84);
+        color: #f8fafc;
+        border-radius: 10px;
+        padding: 7px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        pointer-events: auto;
+      }
 
-    /* Ergonomic Dual-Thumb Mobile Touch Controls */
-    #touchLeft {
-      position: fixed; bottom: 16px; left: 16px; z-index: 25;
-      display: flex; gap: 10px; direction: ltr;
-    }
-    #touchRight {
-      position: fixed; bottom: 16px; right: 16px; z-index: 25;
-      display: flex; gap: 10px; align-items: flex-end; direction: ltr;
-    }
-    .t-btn {
-      width: 62px; height: 62px; border-radius: 16px; font-size: 20px; font-weight: 900;
-      background: rgba(18, 24, 34, 0.76); color: #fff;
-      border: 2px solid rgba(245, 185, 66, 0.45);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      backdrop-filter: blur(4px);
-    }
-    .t-btn span { font-size: 9.5px; font-weight: 700; margin-top: 2px; color: #f5b942; }
-    .t-btn.pressed { background: rgba(214, 137, 16, 0.92); border-color: #fff; transform: scale(0.95); }
-    .t-btn.pedal { height: 74px; width: 60px; }
-    .t-btn.brake { border-color: rgba(231, 76, 60, 0.65); }
-    .t-btn.handbrake { height: 50px; width: 52px; font-size: 11px; border-color: rgba(231, 76, 60, 0.55); }
+      .chip-btn.active {
+        background: #15803d;
+        border-color: #4ade80;
+        color: #ffffff;
+      }
 
-    @media (max-width: 900px) {
-      #instruments { transform: translateX(-50%) scale(0.76); transform-origin: bottom center; bottom: 6px; }
-      #topLeft { max-width: 190px; }
-      .pill { font-size: 10px; padding: 5px 8px; }
-      #hud { width: 276px; }
-    }
-    @media (max-height: 460px) {
-      #instruments { transform: translateX(-50%) scale(0.65); }
-      .t-btn { width: 56px; height: 56px; }
-      .t-btn.pedal { height: 66px; width: 54px; }
-    }
-  </style>
-</head>
-<body>
-  <!-- Loading Screen -->
-  <div id="loader">
-    <div class="spinner"></div>
-    <div class="loader-title">TOYOTA LC70 الشاص 4x4</div>
-    <div class="loader-sub">جاري تجهيز الصحراء ونظام التعليق...</div>
-  </div>
+      .chip-btn:active {
+        transform: scale(0.95);
+      }
 
-  <!-- Top-Left Mission & Camera Pill -->
-  <div id="topLeft">
-    <div class="pill" id="camBadge"><strong>الكاميرا:</strong> مطاردة ديناميكية</div>
-    <div class="pill" id="missionBadge"><strong>التحدي:</strong> نقطة 1 / 5 · 00:00</div>
-  </div>
+      /* الشريط السفلي: أزرار التحكم والعدادات */
+      .bottom-bar {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 10px;
+      }
 
-  <!-- Top-Center Quick Off-Road Bar -->
-  <div id="quickBar">
-    <button id="qCam" class="q-btn" type="button">كاميرا</button>
-    <button id="q4L" class="q-btn" type="button">4H</button>
-    <button id="qDiff" class="q-btn" type="button">دفرنس</button>
-    <button id="qWinch" class="q-btn" type="button">ونش</button>
-    <button id="qAudio" class="q-btn" type="button">صوت</button>
-  </div>
+      .ctrl-group {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        pointer-events: auto;
+      }
 
-  <!-- Bottom-Center Instruments: Mini-Map + Classic Clinometer -->
-  <div id="instruments">
-    <div class="inst-box">
-      <canvas id="minimap" width="112" height="112"></canvas>
-      <div style="margin-top:2px;">الرادار</div>
-    </div>
-    <div class="inst-box">
-      <canvas id="clinometer" width="98" height="98"></canvas>
-      <div id="clinoTxt" style="margin-top:2px;">0° | 0°</div>
-    </div>
-  </div>
+      .drive-btn {
+        appearance: none;
+        width: 66px;
+        height: 66px;
+        border-radius: 16px;
+        border: 2px solid rgba(212, 175, 106, 0.65);
+        background: rgba(22, 25, 30, 0.82);
+        color: #fef3c7;
+        font-size: 12px;
+        font-weight: 700;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        cursor: pointer;
+        touch-action: none;
+      }
 
-  <!-- Main Right Tuning HUD -->
-  <div id="hud">
-    <div class="hud-head">
-      <span class="hud-title">LC70 الشاص</span>
-      <span id="speedBadge" class="badge">0 km/h · G1 · 4H</span>
-      <button id="collapseBtn" class="mini-toggle" type="button">الإعدادات</button>
-    </div>
+      .drive-btn span.arrow {
+        font-size: 16px;
+        line-height: 1;
+      }
 
-    <div class="gauges">
-      <div class="g-card">
-        <div class="g-top"><span>RPM</span><span id="rpmTxt">850</span></div>
-        <div class="g-bar"><div id="rpmBar" class="g-fill"></div></div>
+      .drive-btn.danger {
+        border-color: rgba(248, 113, 113, 0.8);
+      }
+
+      .drive-btn.small {
+        width: 56px;
+        height: 56px;
+      }
+
+      .drive-btn.pressed {
+        background: rgba(217, 119, 6, 0.85);
+        border-color: #fde68a;
+        color: #111827;
+        transform: scale(0.94);
+      }
+
+      /* مؤشر الميلان والرادار */
+      .gauges {
+        display: flex;
+        align-items: flex-end;
+        gap: 8px;
+        pointer-events: none;
+      }
+
+      .gauge-card {
+        background: rgba(18, 21, 26, 0.82);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 12px;
+        padding: 5px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+      }
+
+      .gauge-card canvas {
+        display: block;
+        width: 72px;
+        height: 72px;
+        border-radius: 8px;
+        background: rgba(10, 12, 15, 0.9);
+      }
+
+      .gauge-label {
+        font-size: 10px;
+        font-weight: 600;
+        color: #e5e7eb;
+        direction: ltr;
+      }
+
+      /* صندوق تشخيص الأخطاء يظهر فقط إن حدث خطأ */
+      #dbg-box {
+        position: fixed;
+        left: 8px;
+        top: 64px;
+        z-index: 9999;
+        max-width: 90vw;
+        max-height: 26vh;
+        overflow: auto;
+        background: rgba(0, 0, 0, 0.88);
+        color: #fca5a5;
+        font-size: 11px;
+        padding: 8px;
+        border-radius: 8px;
+        margin: 0;
+        display: none;
+        direction: ltr;
+      }
+
+      @media (max-width: 640px) {
+        .drive-btn {
+          width: 58px;
+          height: 58px;
+        }
+        .drive-btn.small {
+          width: 50px;
+          height: 50px;
+        }
+        .gauge-card canvas {
+          width: 58px;
+          height: 58px;
+        }
+        .pill {
+          font-size: 11px;
+          padding: 5px 8px;
+        }
+        .chip-btn {
+          font-size: 11px;
+          padding: 6px 9px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-root"></div>
+
+    <div id="hud">
+      <div class="top-bar">
+        <div class="info-stack">
+          <div id="speed-pill" class="pill">4H · G1 · 0 km/h</div>
+          <div id="challenge-pill" class="pill accent">
+            التحدي: كثبان المدخل (1/5) · 00:00
+          </div>
+        </div>
+
+        <div class="quick-actions">
+          <button id="btn-drive-mode" class="chip-btn active" type="button">
+            4H
+          </button>
+          <button id="btn-diff" class="chip-btn" type="button">دفرنس</button>
+          <button id="btn-camera" class="chip-btn" type="button">
+            الكاميرا: مطاردة
+          </button>
+          <button id="btn-audio" class="chip-btn" type="button">
+            الصوت: صامت
+          </button>
+          <button id="btn-reset" class="chip-btn" type="button">إعادة</button>
+        </div>
       </div>
-      <div class="g-card">
-        <div class="g-top"><span>الحرارة</span><span id="tempTxt">84°C</span></div>
-        <div class="g-bar"><div id="tempBar" class="g-fill" style="background:linear-gradient(90deg,#3498db,#f1c40f,#e74c3c);"></div></div>
+
+      <div class="bottom-bar">
+        <div class="ctrl-group">
+          <button id="btn-left" class="drive-btn" type="button">
+            <span class="arrow">◀</span>
+            <span>يسار</span>
+          </button>
+          <button id="btn-right" class="drive-btn" type="button">
+            <span class="arrow">▶</span>
+            <span>يمين</span>
+          </button>
+        </div>
+
+        <div class="gauges">
+          <div class="gauge-card">
+            <canvas id="inclinometer" width="96" height="96"></canvas>
+            <div id="tilt-label" class="gauge-label">0° | 0°</div>
+          </div>
+          <div class="gauge-card">
+            <canvas id="radar" width="96" height="96"></canvas>
+            <div class="gauge-label">الرادار</div>
+          </div>
+        </div>
+
+        <div class="ctrl-group">
+          <button id="btn-handbrake" class="drive-btn small danger" type="button">
+            <span class="arrow">P</span>
+            <span>جلنط</span>
+          </button>
+          <button id="btn-brake" class="drive-btn danger" type="button">
+            <span class="arrow">▼</span>
+            <span>فرامل</span>
+          </button>
+          <button id="btn-throttle" class="drive-btn" type="button">
+            <span class="arrow">▲</span>
+            <span>بنزين</span>
+          </button>
+        </div>
       </div>
     </div>
 
-    <div class="bars">
-      <div class="bar-box">FL<div class="bar-track"><div id="bFL" class="bar-fill"></div></div><div class="slip-row"><span id="dFL" class="slip-dot"></span><span id="sFL">0%</span></div></div>
-      <div class="bar-box">FR<div class="bar-track"><div id="bFR" class="bar-fill"></div></div><div class="slip-row"><span id="dFR" class="slip-dot"></span><span id="sFR">0%</span></div></div>
-      <div class="bar-box">RL<div class="bar-track"><div id="bRL" class="bar-fill"></div></div><div class="slip-row"><span id="dRL" class="slip-dot"></span><span id="sRL">0%</span></div></div>
-      <div class="bar-box">RR<div class="bar-track"><div id="bRR" class="bar-fill"></div></div><div class="slip-row"><span id="dRR" class="slip-dot"></span><span id="sRR">0%</span></div></div>
-    </div>
+    <pre id="dbg-box"></pre>
 
-    <div class="presets">
-      <button id="preStock" class="on" type="button">مصنعي</button>
-      <button id="preBaja" type="button">تطعيس</button>
-      <button id="preRock" type="button">تسلق صخور</button>
-    </div>
-
-    <div class="btns">
-      <button id="gearBtn" type="button">دبل: 4H (G)</button>
-      <button id="diffBtn" type="button">دفرنس: مفتوح (X)</button>
-      <button id="swayBtn" class="on" type="button">التوازن: متصل (B)</button>
-      <button id="winchBtn" type="button">الونش: مطفأ (V)</button>
-      <button id="boardsBtn" type="button">صاجات الرمل (T)</button>
-      <button id="lightsBtn" type="button">كشافات LED (H)</button>
-      <button id="camBtn" type="button">تبديل الكاميرا (C)</button>
-      <button id="audioBtn" type="button">الصوت: صامت</button>
-      <button id="strapBtn" type="button">الحمولة: حرة</button>
-      <button id="flipBtn" type="button">تعديل الشاحنة (F)</button>
-    </div>
-
-    <div class="row">
-      <label>ضغط الإطارات</label>
-      <input id="psiSlider" type="range" min="15" max="35" step="1" value="28" />
-      <span id="psiVal" class="val">28 PSI</span>
-    </div>
-    <div class="row">
-      <label>صلابة النوابض</label>
-      <input id="springSlider" type="range" min="18000" max="68000" step="1000" value="36000" />
-      <span id="springVal" class="val">36k</span>
-    </div>
-    <div class="row">
-      <label>قوة التخميد</label>
-      <input id="damperSlider" type="range" min="1600" max="9000" step="200" value="4400" />
-      <span id="damperVal" class="val">4.4k</span>
-    </div>
-    <div class="row">
-      <label>ارتفاع التعليق</label>
-      <input id="heightSlider" type="range" min="0.86" max="1.46" step="0.02" value="1.14" />
-      <span id="heightVal" class="val">1.14m</span>
-    </div>
-
-    <div class="btns" style="margin-top:6px;">
-      <button id="rocksBtn" class="accent" type="button">مضمار الصخور</button>
-      <button id="oasisBtn" class="accent" type="button">بركة الواحة</button>
-      <button id="autoBtn" class="warn" type="button">قيادة تلقائية: تشغيل</button>
-      <button id="lightningBtn" class="danger" type="button">برق وتحطيم (L)</button>
-      <button id="craneBtn" type="button">رافعة FABRIK</button>
-      <button id="resetBtn" type="button">إعادة تعيين (R)</button>
-    </div>
-
-    <div id="telemetry">الطقس: صحو · التماسك: ممتاز</div>
-  </div>
-
-  <!-- Left Touch Pad: Steering -->
-  <div id="touchLeft">
-    <button class="t-btn" id="tLeft" type="button">◀<span>يسار</span></button>
-    <button class="t-btn" id="tRight" type="button">▶<span>يمين</span></button>
-  </div>
-
-  <!-- Right Touch Pad: Handbrake, Reverse/Brake, Gas -->
-  <div id="touchRight">
-    <button class="t-btn handbrake" id="tHandbrake" type="button">P<span>جلنط</span></button>
-    <button class="t-btn pedal brake" id="tBrake" type="button">▼<span>فرامل</span></button>
-    <button class="t-btn pedal" id="tGas" type="button">▲<span>بنزين</span></button>
-  </div>
-
-  <script type="module" src="./main.js"></script>
-</body>
+    <script type="module" src="/main.js"></script>
+  </body>
 </html>
-html, body, #app, #root {
-  background: transparent !important;
-  overflow: hidden;
-}
-
-canvas {
-  display: block;
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-}
-
-.top-bar, .hud, header {
-  position: fixed;
-  top: 8px;
-  left: 8px;
-  right: 8px;
-  z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.top-bar button, .hud button, .settings-panel {
-  pointer-events: auto;
-}
-
-.settings-menu, .truck-menu {
-  position: fixed;
-  top: 64px;
-  right: 12px;
-  z-index: 30;
-  max-width: 42vw;
-}
